@@ -1,0 +1,45 @@
+
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Simulate Payment #{{ payment.pk }}</title></head>
+<body>
+  <h1>Simulate Payment #{{ payment.pk }}</h1>
+  <p>Borrowing: #{{ payment.Borrowing.pk }}</p>
+  <p>Amount: ${{ payment.MoneyToPay }}</p>
+  <p>Status: <strong>{{ payment.Status }}</strong></p>
+
+  {% if payment.Status != 'PAID' %}
+    <form method="post" action="{% url 'payments:simulate_pay' pk=payment.pk %}">
+      {% csrf_token %}
+      <button type="submit">Pay (Ultra-Fake)</button>
+    </form>
+
+    <hr/>
+    <p>Or: call the endpoint to mark paid (AJAX)</p>
+    <button id="ajaxPay">Pay via AJAX</button>
+
+    <script>
+      document.getElementById('ajaxPay').addEventListener('click', async function () {
+        const resp = await fetch("{% url 'payments:simulate_pay' pk=payment.pk %}", {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token }}',
+            'X-Requested-With': 'XMLHttpRequest'
+          },
+          body: JSON.stringify({ action: 'pay' })
+        });
+        if (resp.ok) {
+          alert('Payment marked PAID (via AJAX). Refresh to see status.');
+          location.reload();
+        } else {
+          const txt = await resp.text();
+          alert('Error: ' + txt);
+        }
+      });
+    </script>
+  {% else %}
+    <p>✅ Already Paid</p>
+  {% endif %}
+</body>
+</html>
